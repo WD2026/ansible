@@ -1,0 +1,76 @@
+---
+# Install Docker and related packages on a server running Redhat or similar OS
+# This is Ansible equivalent of the instructions here:
+# https://docs.docker.com/engine/install/rhel/
+
+- name: Install Docker Engine and Compose on RHEL or compatible OS
+  hosts: servers
+  become: yes
+  gather_facts: yes
+
+  vars:
+    ansible_user: seclab
+    docker_repo_url: "https://download.docker.com/linux/rhel/docker-ce.repo"
+    old_docker_packages:        # packages to remove first, as per Docker.com
+      - docker
+      - docker-client
+      - docker-client-latest
+      - docker-common
+      - docker-latest
+      - docker-latest-logrotate
+      - docker-logrotate
+      - docker-engine
+      - podman
+      - runc
+
+    docker_packages:
+      - docker-ce
+      - docker-ce-cli
+      - containerd.io
+      - docker-buildx-plugin
+      - docker-compose-plugin
+
+  tasks:
+
+  - name: Remove old/conflicting Docker packages
+    ansible.builtin.package:
+      name: "{{ old_docker_packages }}"
+      state: absent
+
+  - name: Ensure dnf-plugins-core is installed
+    ansible.builtin.package:
+      name: dnf-plugins-core
+      state: present
+
+  - name: Add official Docker CE repository
+    ansible.builtin.command:
+      cmd: dnf config-manager --add-repo {{ docker_repo_url }}
+    args:
+      creates: /etc/yum.repos.d/docker-ce.repo
+
+  - name: Install Docker packages from Docker repo
+    ansible.builtin.package:
+      name: "{{ docker_packages }}"
+      state: latest
+
+  - name: Enable and start Docker daemon (optional)
+    ansible.builtin.systemd:
+      name: docker
+      enabled: yes
+      state: started
+
+  - name: Add Ansible user to docker group (optional - use Ansible to run docker)
+    ansible.builtin.user:
+      name: "{{ ansible_user }}"
+      groups: docker
+      append: yes
+
+  - name: Verify Docker installation
+    ansible.builtin.command: docker version
+    register: docker_version
+    changed_when: false
+
+  - name: Display Docker version
+    ansible.builtin.debug:
+      var: docker_version.stdout_lines
+

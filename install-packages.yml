@@ -1,0 +1,25 @@
+---
+# To execute this playbook using the hosts defined in `hosts.ini`,
+# use these commands:
+# 1. Run with "-C" (or "--check") to verify it appears to work
+#    ansible-playbook -i hosts.ini this_file.yml  -C
+#
+# 2. Actually do the tasks:
+#    ansible-playbook -i hosts.ini this_file.yml
+#
+# 3. Ver
+- name: A "play" to install OS packages on servers
+  hosts: servers
+  vars:
+    # List the packages as a variable named "packages_to_install"
+    # This isn't required but makes it easy to modify
+    packages_to_install:
+      - git
+      - curl
+
+  tasks:
+    - name: Install packages
+      become: true         # Become superuser?  (true, True, yes, Yes, on, On)
+      ansible.builtin.package:
+        name: "{{ packages_to_install }}"
+        state: present

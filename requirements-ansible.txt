@@ -1,0 +1,7 @@
+# See: "Running in a Virtualenv"
+# https://docs.ansible.com/projects/ansible/2.9/reference_appendices/faq.html#running-in-a-virtualenv
+#
+# There is some detailed explanation of using site packages such as
+# selinux - needed for Redhat and Fedora, no mention of Ubuntu or Debian
+#
+ansible
