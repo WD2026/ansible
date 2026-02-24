@@ -15,11 +15,10 @@
     # This isn't required but makes it easy to modify
     packages_to_install:
       - git
-      - curl
 
   tasks:
     - name: Install packages
       become: true         # Become superuser?  (true, True, yes, Yes, on, On)
-      ansible.builtin.package:
+      yum:
         name: "{{ packages_to_install }}"
         state: present

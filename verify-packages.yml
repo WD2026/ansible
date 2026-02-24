@@ -1,0 +1,29 @@
+# This isn't necessary but shows how to use ansible 'asserts'
+# You could run ansible-playbook -i hosts.ini install-packages.yml -C
+#
+# and the output will tell you if packages are already installed.
+---
+- name: Verify that packages are installed on servers
+  hosts: servers
+  vars:
+    packages_to_verify:          # List the packages to verify
+      - git
+      - curl
+
+  tasks:
+    - name: Gather list of installed packages
+      ansible.builtin.package_facts:
+
+    - name: Assert that git is installed
+      ansible.builtin.assert:
+        that:
+          - "'git' in ansible_facts.packages"
+
+    - name: Assert that all packages are installed
+      ansible.builtin.assert:
+        that:
+          - item in ansible_facts.packages
+        fail_msg: "Package {{ item }} is not installed"
+        success_msg: "Package {{ item }} is installed"
+      loop: "{{ packages_to_verify }}"
+

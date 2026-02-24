@@ -2,6 +2,20 @@
 # Install Docker and related packages on a server running Redhat or similar OS
 # This is Ansible equivalent of the instructions here:
 # https://docs.docker.com/engine/install/rhel/
+#
+# To manually install packages on a Redhat-based system:
+# sudo dnf install docker-ce docker-ce-cli containerd.io
+#
+# To manually start the docker service:
+# sudo systemctl start docker.service
+#
+# To manually enable the service so it starts automatically when system boots:
+# sudo systemctl enable docker.service
+#
+# Similarly you can use 'stop' to stop the service or 'disable' to disable auto-start.
+#
+# To check the status:
+# sudo systemctl status docker
 
 - name: Install Docker Engine and Compose on RHEL or compatible OS
   hosts: servers
@@ -9,8 +23,7 @@
   gather_facts: yes
 
   vars:
-    ansible_user: seclab
-    docker_repo_url: "https://download.docker.com/linux/rhel/docker-ce.repo"
+    docker_repo_url: "https://download.docker.com/linux/centos/docker-ce.repo"
     old_docker_packages:        # packages to remove first, as per Docker.com
       - docker
       - docker-client
@@ -21,14 +34,17 @@
       - docker-logrotate
       - docker-engine
       - podman
+      - buildah
       - runc
-
     docker_packages:
       - docker-ce
       - docker-ce-cli
       - containerd.io
       - docker-buildx-plugin
       - docker-compose-plugin
+    # should docker service start automatically at boot?
+    docker_service: no         # yes to enable service, no to disable
+    docker_state: started      # started = start now, stopped = don't run now
 
   tasks:
 
@@ -41,32 +57,34 @@
     ansible.builtin.package:
       name: dnf-plugins-core
       state: present
+    when: ansible_facts['os_family'] == 'RedHat'
 
   - name: Add official Docker CE repository
     ansible.builtin.command:
-      cmd: dnf config-manager --add-repo {{ docker_repo_url }}
+      cmd: dnf config-manager --add-repo={{docker_repo_url}}
     args:
       creates: /etc/yum.repos.d/docker-ce.repo
+    when: ansible_facts['os_family'] == 'RedHat'
+    tags: add_docker_repo
 
   - name: Install Docker packages from Docker repo
     ansible.builtin.package:
       name: "{{ docker_packages }}"
       state: latest
+    register: docker_install_result
 
-  - name: Enable and start Docker daemon (optional)
-    ansible.builtin.systemd:
+  - name: Enable and start Docker service (optional)
+    ansible.builtin.service:
       name: docker
-      enabled: yes
-      state: started
+      enabled: "{{ docker_service }}"
+      state: "{{ docker_state }}"
+    when: docker_install_result is succeeded
+    tags: docker_service
 
-  - name: Add Ansible user to docker group (optional - use Ansible to run docker)
-    ansible.builtin.user:
-      name: "{{ ansible_user }}"
-      groups: docker
-      append: yes
 
   - name: Verify Docker installation
-    ansible.builtin.command: docker version
+    ansible.builtin.command: 
+      cmd: docker version
     register: docker_version
     changed_when: false
 
