@@ -1,0 +1,22 @@
+- name: Add a new on the remote machine, with an SSH key
+  hosts: servers
+  become: yes          # Run tasks with sudo privileges
+
+  vars:
+    # Define variables for easy customization
+    new_username: deployer
+    public_key_path: ~/.ssh/id_deployer.pub
+
+  tasks:
+    - name: Ensure user exists (create if does not exist)
+      ansible.builtin.user:
+        name: "{{ new_username }}"
+        shell: /bin/bash
+        create_home: true
+        state: present
+
+    - name: Install SSH public key
+        ansible.builtin.authorized_key:
+          user: "{{ new_username }}"
+          key: "{{ lookup('file', public_key_path) }}"
+          state: present
